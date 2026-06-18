@@ -11,6 +11,8 @@ namespace GamePrototype.Utils
             var player = new Player(name, 30, 30, 6);
             player.AddItemToInventory(new Weapon(10, 15, "Sword"));
             player.AddItemToInventory(new Armour(10, 15, "Armour"));
+            player.AddItemToInventory(new Helmet(5, 8, "Iron Helmet"));
+            player.AddItemToInventory(new RangeWeapon(8, 20, 12, "Bow"));
             player.AddItemToInventory(new HealthPotion("Potion"));
             return player;
         }

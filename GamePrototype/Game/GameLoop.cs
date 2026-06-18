@@ -10,7 +10,7 @@ namespace GamePrototype.Game
         private Unit _player;
         private DungeonRoom _dungeon;
         private readonly CombatManager _combatManager = new CombatManager();
-        
+        private DifficultyLevel _difficulty;
         public void StartGame() 
         {
             Initialize();
@@ -23,9 +23,33 @@ namespace GamePrototype.Game
         private void Initialize()
         {
             Console.WriteLine("Welcome, player!");
-            _dungeon = DungeonBuilder.BuildDungeon();
+
+          
+            Console.WriteLine("Select difficulty: 1 - Easy, 2 - Hard");
+            var input = Console.ReadLine();
+            _difficulty = input == "2" ? DifficultyLevel.Hard : DifficultyLevel.Easy;
+
+            
+            UnitFactoryWithDifficulty.SetDifficulty(_difficulty);
+
+            
+            var unitFactory = UnitFactoryWithDifficulty.GetFactory();
+
+            
+            IDungeonFactory dungeonFactory;
+            if (_difficulty == DifficultyLevel.Easy)
+            {
+                dungeonFactory = new EasyDungeonFactory(unitFactory);
+            }
+            else
+            {
+                dungeonFactory = new HardDungeonFactory(unitFactory);
+            }
+
+            _dungeon = DungeonBuilderWithFactory.BuildDungeon(dungeonFactory);
+
             Console.WriteLine("Enter your name");
-            _player = UnitFactoryDemo.CreatePlayer(Console.ReadLine());
+            _player = UnitFactoryWithDifficulty.CreatePlayer(Console.ReadLine());
             Console.WriteLine($"Hello {_player.Name}");
         }
 
@@ -46,8 +70,11 @@ namespace GamePrototype.Game
                 {
                     if (Enum.TryParse<Direction>(Console.ReadLine(), out var direction) ) 
                     {
-                        currentRoom = currentRoom.Rooms[direction];
-                        break;
+                        if (currentRoom.Rooms.TryGetValue(direction, out var nextRoom))
+                        {
+                            currentRoom = nextRoom;
+                            break;
+                        }
                     }
                     else 
                     {
@@ -66,15 +93,18 @@ namespace GamePrototype.Game
             if (currentRoom.Loot != null) 
             {
                 _player.AddItemToInventory(currentRoom.Loot);
+                Console.WriteLine($"Found {currentRoom.Loot.Name}!");
             }
             if (currentRoom.Enemy != null) 
             {
+                Console.WriteLine($"A wild {currentRoom.Enemy.Name} appears!");
                 if (_combatManager.StartCombat(_player, currentRoom.Enemy) == _player)
                 {
                     _player.HandleCombatComplete();
                     LootEnemy(currentRoom.Enemy);
+                    Console.WriteLine($"Victory! {currentRoom.Enemy.Name} is defeated!");
                 }
-                else 
+                else
                 {
                     success = false;
                 }
@@ -93,6 +123,7 @@ namespace GamePrototype.Game
             {
                 Console.Write($"{room.Key} - {(int) room.Key}\t");
             }
+            Console.WriteLine();
         }
 
         
